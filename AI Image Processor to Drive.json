@@ -1,0 +1,229 @@
+{
+  "name": "AI Image Processor to Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cacf777a-0289-467a-ba2b-6468012b8257",
+      "name": "Telegram Trigger",
+      "webhookId": "0494a375-a776-4354-a3a7-85065f5efbba",
+      "credentials": {
+        "telegramApi": {
+          "id": "vzAesMasm55O547g",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const message = $input.first().json.message;\n\n// Kiểm tra xem tin nhắn có chứa hình ảnh hay không\nif (!message.photo) {\n  throw new Error(\"Vui lòng gửi kèm một hình ảnh!\");\n}\n\n// Telegram tạo nhiều size ảnh, ta lấy phần tử cuối cùng (size lớn nhất, nét nhất)\nconst bestPhoto = message.photo[message.photo.length - 1];\n\n// Lấy yêu cầu của bạn (caption), nếu quên gõ thì dùng câu lệnh mặc định\nconst textRequest = message.caption || \"Hãy phân tích chi tiết hình ảnh này.\";\n\n// Gói gọn dữ liệu trả về cho các Node tiếp theo\nreturn [{\n  json: {\n    file_id: bestPhoto.file_id,\n    request: textRequest,\n    chat_id: message.chat.id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "29224524-c325-4324-ab7e-e23e01e9f565",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "186044d4-7778-4f4d-83ff-de266ed8d8fc",
+      "name": "Get a file",
+      "webhookId": "7dcdce76-6c17-4cb8-9281-7e0cae1ae302",
+      "credentials": {
+        "telegramApi": {
+          "id": "vzAesMasm55O547g",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Code in JavaScript').item.json.request }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "15Xcy0tN7DELJAPNmzGEElPgvqB4ZA_5A",
+          "mode": "list",
+          "cachedResultName": "KTGiuaKyLTPT",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/15Xcy0tN7DELJAPNmzGEElPgvqB4ZA_5A"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        -112
+      ],
+      "id": "98e534f8-257b-4dba-8d1c-a36149bb98e1",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "uQ9C6vyzPwAJ0QLz",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.remove.bg/v1.0/removebg",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image_file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "4a41ebd2-8499-428b-863c-19baba57c898",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BwkFbeg6FnaiCq8K",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Code in JavaScript').item.json.chat_id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        80
+      ],
+      "id": "cfb49238-7a6c-4a81-97fb-e93af8d31d2d",
+      "name": "Send a photo message",
+      "webhookId": "19f5cce6-8634-465f-add4-87a8c930715a",
+      "credentials": {
+        "telegramApi": {
+          "id": "vzAesMasm55O547g",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a photo message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "585f381a-be3c-4a09-92ca-cd00fa463ba2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1132a1a311629dca5470e4e412e8cdcc0a64fb8a3bbdbbfc45165f041b38d10c"
+  },
+  "id": "6qqtCpoQFul8ooIF",
+  "tags": []
+}
